@@ -15,32 +15,24 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.webkit.WebSettings
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import funapp.ctrlcv.zhiyu.core.ui.components.ScaledAlertDialog as AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -73,7 +65,6 @@ import funapp.ctrlcv.zhiyu.core.ui.components.UiButton
 import funapp.ctrlcv.zhiyu.core.ui.components.UiText
 import funapp.ctrlcv.zhiyu.core.ui.theme.LocalMonitorPalette
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthWebViewScreen(
     onBack: () -> Unit = {},
@@ -88,19 +79,7 @@ fun AuthWebViewScreen(
     if (state.isSuccess) return
 
     val google = state.platform == Platform.ANTIGRAVITY
-    val palette = LocalMonitorPalette.current
-    val contentModifier = if (google) Modifier.fillMaxSize().background(palette.background).padding(
-        top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(),
-        bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding(),
-    ) else Modifier.fillMaxSize()
-    Column(contentModifier) {
-        TopAppBar(
-            title = { Text("登录 ${state.platform.displayName}") },
-            navigationIcon = { IconButton(onClick = leave) {
-                AppIcon(AppIcons.ArrowBack, contentDescription = "返回")
-            } },
-            windowInsets = WindowInsets(0)
-        )
+    AuthPageLayout(state.platform, leave) {
         if (state.platform in setOf(Platform.CLAUDE, Platform.CHATGPT)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.SpaceBetween) {
                 TextButton(onClick = viewModel::useWebLogin, enabled = state.mode != AuthMode.COOKIE) { Text("网页登录") }
