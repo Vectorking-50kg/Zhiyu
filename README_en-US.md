@@ -36,6 +36,8 @@ Get the latest APK from [GitHub Releases](https://github.com/Vectorking-50kg/Zhi
 
 - **Requirements:** Android 8.0 (API 26) or later.
 
+Use **设置 → 检查更新** (Settings → Check for updates) to view the latest stable GitHub release and its notes, then download and install the APK. Downloads continue in the background. On the first update, allow Zhiyu to install apps when Android prompts; installation continues after authorization. The downloaded file, version, and signing certificate are checked before installation.
+
 ## Features
 
 - **Multiple platforms and accounts:** View subscription quotas and account balances in one place, filter by account type, and compare usage against elapsed time with two overlapping progress bars.
@@ -146,8 +148,8 @@ Debug and Release use different application IDs, so both can be installed side b
 
 | Build type | App name | Application ID | Version name |
 | --- | --- | --- | --- |
-| Release | 知余 | `funapp.ctrlcv.zhiyu` | `0.1.7` |
-| Debug | 知余 Debug | `funapp.ctrlcv.zhiyu.debug` | `0.1.7-debug` |
+| Release | 知余 | `funapp.ctrlcv.zhiyu` | `0.1.8` |
+| Debug | 知余 Debug | `funapp.ctrlcv.zhiyu.debug` | `0.1.8-debug` |
 
 Maintain the base version in `defaultConfig` in `app/build.gradle.kts`. Debug automatically appends `-debug`; Release has no suffix. The in-app About page displays the corresponding version name.
 

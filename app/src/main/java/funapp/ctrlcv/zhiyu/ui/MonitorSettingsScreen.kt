@@ -17,11 +17,13 @@ import funapp.ctrlcv.zhiyu.core.ui.icons.AppIcons
 import funapp.ctrlcv.zhiyu.core.ui.theme.LocalAppearanceSettings
 import funapp.ctrlcv.zhiyu.core.ui.theme.LocalMonitorStyle
 import funapp.ctrlcv.zhiyu.core.domain.model.UiStyle
+import funapp.ctrlcv.zhiyu.update.AppUpdateState
 
 fun ColorMode.label() = when (this) { ColorMode.SYSTEM -> "跟随系统"; ColorMode.LIGHT -> "浅色"; ColorMode.DARK -> "深色" }
 
 @Composable
-fun MonitorSettingsScreen(state: MonitorState, vm: MonitorViewModel, scroll: ScrollState, bottomPadding: Dp, onAppearance: () -> Unit) {
+fun MonitorSettingsScreen(state: MonitorState, vm: MonitorViewModel, scroll: ScrollState, bottomPadding: Dp,
+    onAppearance: () -> Unit, updateState: AppUpdateState, onCheckUpdate: () -> Unit) {
     val pagePadding = LocalMonitorStyle.current.pagePadding
     val context = LocalContext.current
     Column(Modifier.fillMaxSize().verticalScroll(scroll).padding(start = pagePadding, end = pagePadding, top = 21.dp, bottom = bottomPadding)) {
@@ -40,6 +42,7 @@ fun MonitorSettingsScreen(state: MonitorState, vm: MonitorViewModel, scroll: Scr
         Spacer(Modifier.height(22.dp)); SectionCaption("数据与应用"); Spacer(Modifier.height(11.dp))
         SettingGroup {
             SettingRow("数据与隐私", icon = AppIcons.Shield, onClick = { vm.showPanel(PanelKind.PRIVACY) }); SettingDivider()
+            SettingRow("检查更新", first = false, icon = AppIcons.Autorenew, value = updateState.settingValue(), onClick = onCheckUpdate); SettingDivider()
             SettingRow("关于", first = false, icon = AppIcons.Info, value = "v${BuildConfig.VERSION_NAME}", onClick = { vm.showPanel(PanelKind.ABOUT) })
         }
     }

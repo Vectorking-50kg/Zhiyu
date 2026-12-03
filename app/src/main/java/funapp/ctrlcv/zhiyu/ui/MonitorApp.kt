@@ -33,6 +33,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.hilt.navigation.compose.hiltViewModel
 import funapp.ctrlcv.zhiyu.BuildConfig
 import funapp.ctrlcv.zhiyu.core.domain.model.Platform
 import funapp.ctrlcv.zhiyu.core.domain.model.BottomBarStyle
@@ -41,6 +42,7 @@ import funapp.ctrlcv.zhiyu.core.ui.icons.AppIcon
 import funapp.ctrlcv.zhiyu.core.ui.icons.AppIcons
 import funapp.ctrlcv.zhiyu.core.ui.theme.LocalMonitorPalette
 import funapp.ctrlcv.zhiyu.core.ui.theme.LocalAppearanceSettings
+import funapp.ctrlcv.zhiyu.update.AppUpdateViewModel
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -50,6 +52,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun MonitorApp(vm: MonitorViewModel, onAppearance: () -> Unit, onAuthorize: (Platform, String?) -> Unit) {
     val state by vm.state.collectAsStateWithLifecycle()
+    val updateVm: AppUpdateViewModel = hiltViewModel()
+    val updateState by updateVm.state.collectAsStateWithLifecycle()
     val c = LocalMonitorPalette.current
     val appearance = LocalAppearanceSettings.current
     val backdrop = rememberGlassBackdrop()
@@ -125,7 +129,8 @@ fun MonitorApp(vm: MonitorViewModel, onAppearance: () -> Unit, onAuthorize: (Pla
             else when (state.page) {
                 MonitorPage.OVERVIEW -> OverviewScreen(state, vm, overviewScroll, bottomPadding)
                 MonitorPage.ACCOUNTS -> AccountsScreen(state, vm, accountScroll, bottomPadding)
-                MonitorPage.SETTINGS -> MonitorSettingsScreen(state, vm, settingsScroll, bottomPadding, onAppearance)
+                MonitorPage.SETTINGS -> MonitorSettingsScreen(state, vm, settingsScroll, bottomPadding,
+                    onAppearance, updateState, updateVm::open)
             }
         }
         if (state.editor == null) {
@@ -143,6 +148,7 @@ fun MonitorApp(vm: MonitorViewModel, onAppearance: () -> Unit, onAuthorize: (Pla
     state.panel?.let { panel ->
         MonitorPanelHost(panel, state, vm, requestNotifications) { vm.dismissPanel(); import.launch(arrayOf("application/json")) }
     }
+    AppUpdateHost(updateState, updateVm)
 }
 
 @Composable

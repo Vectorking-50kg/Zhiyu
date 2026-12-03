@@ -37,6 +37,8 @@
 
 - **系统要求：** Android 8.0（API 26）及以上。
 
+安装后可在「设置 → 检查更新」查看 GitHub 最新正式版与更新说明，并直接下载、安装新版 APK。下载可在后台继续；首次安装更新时，按系统提示允许知余安装应用，授权后会继续安装。安装前会校验文件、版本和签名。
+
 ## 主要功能
 
 - **多平台、多账号概览**：统一查看套餐额度和账户余额，按类型筛选；用深浅两层进度条对照用量与周期时间。
@@ -147,8 +149,8 @@ Debug 和 Release 使用不同包名，可以同时安装，账号与设置各�
 
 | 构建类型 | 应用名称 | 包名 | 版本名称 |
 | --- | --- | --- | --- |
-| Release | 知余 | `funapp.ctrlcv.zhiyu` | `0.1.7` |
-| Debug | 知余 Debug | `funapp.ctrlcv.zhiyu.debug` | `0.1.7-debug` |
+| Release | 知余 | `funapp.ctrlcv.zhiyu` | `0.1.8` |
+| Debug | 知余 Debug | `funapp.ctrlcv.zhiyu.debug` | `0.1.8-debug` |
 
 基础版本统一在 `app/build.gradle.kts` 的 `defaultConfig` 中维护；Debug 自动追加 `-debug`，Release 不追加后缀。应用内“关于”页也会显示对应版本名称。
 
