@@ -92,8 +92,8 @@ fun AccountEditorScreen(state: MonitorState, vm: MonitorViewModel, requestNotifi
             }); SettingDivider()
             SettingRow("固定到状态栏", "在常驻通知中显示", trailing = {
                 UiSwitch("固定到状态栏", draft.pinned) { checked ->
-                    if (checked) requestNotifications { vm.updateDraft { it.copy(pinned = true) } }
-                    else vm.updateDraft { it.copy(pinned = false) }
+                    if (!checked) vm.setDraftPinned(false)
+                    else if (vm.canPinDraft()) requestNotifications { vm.setDraftPinned(true) }
                 }
             })
         }

@@ -5,6 +5,8 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 import dagger.hilt.android.qualifiers.ApplicationContext
 import funapp.ctrlcv.zhiyu.core.domain.model.Platform
+import funapp.ctrlcv.zhiyu.core.domain.model.PersistentNotificationMode
+import funapp.ctrlcv.zhiyu.core.domain.model.MAX_AGGREGATED_PROVIDERS
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -28,6 +30,21 @@ class NotificationPreferences @Inject constructor(
     var persistentEnabled: Boolean
         get() = prefs.getBoolean(KEY_ENABLED, false)
         set(value) = prefs.edit { putBoolean(KEY_ENABLED, value) }
+
+    var persistentMode: PersistentNotificationMode
+        get() = prefs.getString(KEY_MODE, null)?.let { stored ->
+            PersistentNotificationMode.entries.firstOrNull { it.name == stored }
+        } ?: PersistentNotificationMode.AGGREGATED
+        set(value) = prefs.edit { putString(KEY_MODE, value.name) }
+
+    /** Preserve existing/ imported selections that exceed the aggregate limit. */
+    fun modeFor(pinnedProviders: Collection<Platform>): PersistentNotificationMode {
+        if (persistentMode == PersistentNotificationMode.AGGREGATED &&
+            pinnedProviders.distinct().size > MAX_AGGREGATED_PROVIDERS) {
+            persistentMode = PersistentNotificationMode.INDIVIDUAL
+        }
+        return persistentMode
+    }
 
     /** 用量阈值提醒（≥80% 警告 / ≥95% 紧急），默认开启，实际能否弹出仍受系统通知权限约束。 */
     var usageAlertEnabled: Boolean
@@ -60,6 +77,7 @@ class NotificationPreferences @Inject constructor(
     companion object {
         private const val PREFS_NAME = "notification_prefs"
         private const val KEY_ENABLED = "persistent_enabled"
+        private const val KEY_MODE = "persistent_mode"
         private const val KEY_PINNED = "pinned_platforms"
         private const val KEY_USAGE_ALERT = "usage_alert_enabled"
         private const val KEY_RESET_REMINDER = "reset_reminder_enabled"

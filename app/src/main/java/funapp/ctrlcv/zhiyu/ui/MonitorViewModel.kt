@@ -62,6 +62,8 @@ data class MonitorState(
     val refreshing: Boolean = false, val saving: Boolean = false, val formError: String? = null,
     val lastUpdated: Long = 0, val now: Long = System.currentTimeMillis(),
     val notifications: Boolean = true,
+    val notificationMode: PersistentNotificationMode = PersistentNotificationMode.AGGREGATED,
+    val notificationModeError: String? = null,
     val resetAlerts: Boolean = true, val sessionAlerts: Boolean = true,
     val refreshMinutes: Long = 15, val exportJson: String? = null,
     val batteryOptimized: Boolean = true,
@@ -122,6 +124,7 @@ class MonitorViewModel @Inject constructor(
         _state.update { it.copy(accounts = rows, now = now,
             lastUpdated = rows.mapNotNull { row -> row.usage?.takeIf { data -> data.items.isNotEmpty() }?.updatedAt }.maxOrNull() ?: 0,
             notifications = notifications.notificationsEnabled, resetAlerts = notifications.resetReminderEnabled,
+            notificationMode = notifications.modeFor(rows.filter { row -> row.pinned }.map { row -> row.platform }),
             sessionAlerts = notifications.sessionExpiredAlertEnabled, refreshMinutes = refreshPreferences.intervalMinutes,
             batteryOptimized = power?.isIgnoringBatteryOptimizations(context.packageName) != true,
             systemPowerSaveMode = power?.isPowerSaveMode == true) }
@@ -193,6 +196,20 @@ class MonitorViewModel @Inject constructor(
         state.editor?.let { state.copy(editor = transform(it), formError = null) } ?: state
     }
 
+    fun canPinDraft(): Boolean {
+        val current = _state.value
+        val draft = current.editor ?: return false
+        val allowed = canPinNotificationProvider(current.notificationMode,
+            current.accounts.filter { it.pinned }.map { it.platform }, draft.platform)
+        if (!allowed) _state.update { it.copy(formError = PIN_LIMIT_MESSAGE) }
+        return allowed
+    }
+
+    fun setDraftPinned(enabled: Boolean) {
+        if (enabled && !canPinDraft()) return
+        updateDraft { it.copy(pinned = enabled) }
+    }
+
     fun refresh() {
         if (_state.value.refreshing) return
         _state.update { it.copy(refreshing = true) }
@@ -217,6 +234,7 @@ class MonitorViewModel @Inject constructor(
 
     fun saveEditor() {
         val draft = _state.value.editor ?: return
+        if (draft.pinned && !canPinDraft()) return
         val platform = draft.platform
         val inputCredential = if (draft.usesCredentialForm) draft.credential.trim() else ""
         val organizationId = draft.organizationId.trim()
@@ -283,6 +301,7 @@ class MonitorViewModel @Inject constructor(
 
     fun authorize() {
         val draft = _state.value.editor ?: return
+        if (draft.pinned && !canPinDraft()) return
         if (draft.platform.requiresApiKey) return
         if (draft.name.isBlank()) { _state.update { it.copy(formError = "请填写账户名称。") }; return }
         viewModelScope.launch { eventChannel.send(MonitorEvent.Authorize(draft.platform, draft.accountId)) }
@@ -360,6 +379,17 @@ class MonitorViewModel @Inject constructor(
         reload()
     }
     fun setResetAlerts(enabled: Boolean) { notifications.resetReminderEnabled = enabled; reload() }
+    fun setNotificationMode(mode: PersistentNotificationMode) {
+        val providers = _state.value.accounts.filter { it.pinned }.map { it.platform }.distinct()
+        if (mode == PersistentNotificationMode.AGGREGATED && providers.size > MAX_AGGREGATED_PROVIDERS) {
+            _state.update { it.copy(notificationModeError = PIN_LIMIT_MESSAGE) }
+            return
+        }
+        notifications.persistentMode = mode
+        _state.update { it.copy(notificationModeError = null) }
+        reload()
+        balanceNotifier.refresh()
+    }
     fun setSessionAlerts(enabled: Boolean) { notifications.sessionExpiredAlertEnabled = enabled; reload() }
     fun setRefreshMinutes(minutes: Long) { refreshPreferences.intervalMinutes = minutes; RefreshWorker.schedule(context); reload(); dismissPanel() }
     fun prepareExport() = viewModelScope.launch {

@@ -175,6 +175,8 @@ private fun MonitorPanelHost(panel: MonitorPanel, state: MonitorState, vm: Monit
                 BackgroundRefreshHelp(state)
             }
             PanelKind.NOTIFICATIONS -> {
+                PersistentNotificationSettings(state, vm::setNotificationMode)
+                Spacer(Modifier.height(18.dp))
                 SettingGroup {
                     SettingRow("开启通知", "在允许的情况下发送用量提醒", AppIcons.Notifications, trailing = {
                         UiSwitch("开启通知", state.notifications) { if (it) requestNotifications { vm.setNotifications(true) } else vm.setNotifications(false) }
@@ -224,7 +226,7 @@ private fun MonitorPanelHost(panel: MonitorPanel, state: MonitorState, vm: Monit
 }
 
 @Composable
-private fun RadioOption(label: String, chosen: Boolean, onClick: () -> Unit) {
+internal fun RadioOption(label: String, chosen: Boolean, onClick: () -> Unit) {
     val c = LocalMonitorPalette.current
     Row(Modifier.fillMaxWidth().height(56.dp).selectable(chosen, role = Role.RadioButton, onClick = onClick), verticalAlignment = Alignment.CenterVertically) {
         UiText(label, 13, 20, modifier = Modifier.weight(1f))
