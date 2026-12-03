@@ -14,8 +14,8 @@ android {
         applicationId = "funapp.ctrlcv.zhiyu"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.1.6"
+        versionCode = 9
+        versionName = "0.1.7"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "USE_DEMO_DATA", "false")
     }
