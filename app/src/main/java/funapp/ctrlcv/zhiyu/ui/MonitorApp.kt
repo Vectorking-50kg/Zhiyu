@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import funapp.ctrlcv.zhiyu.BuildConfig
@@ -43,6 +43,8 @@ import funapp.ctrlcv.zhiyu.core.ui.theme.LocalMonitorPalette
 import funapp.ctrlcv.zhiyu.core.ui.theme.LocalAppearanceSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -99,10 +101,14 @@ fun MonitorApp(vm: MonitorViewModel, onAppearance: () -> Unit, onAuthorize: (Pla
             }
         } }
     }
-    DisposableEffect(owner, vm) {
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) vm.reload() }
-        owner.lifecycle.addObserver(observer)
-        onDispose { owner.lifecycle.removeObserver(observer) }
+    LaunchedEffect(owner, vm) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            vm.onAppResumed()
+            while (isActive) {
+                delay(30_000)
+                vm.onForegroundTick()
+            }
+        }
     }
     BackHandler(enabled = state.panel == null && (state.editor != null || state.page != MonitorPage.OVERVIEW)) {
         if (state.editor != null) vm.closeEditor() else vm.selectPage(MonitorPage.OVERVIEW)
@@ -155,7 +161,7 @@ private fun MonitorPanelHost(panel: MonitorPanel, state: MonitorState, vm: Monit
         PanelKind.PROVIDERS -> "选择一个供应商，连接你的 AI 账户。"
         PanelKind.DETAIL -> row?.let { "${planLabel(it)} · ${it.account.displayName}" }
         PanelKind.NOTIFICATIONS -> "全局偏好，单个账户仍可独立设置。"
-        PanelKind.REFRESH -> "选择后台刷新间隔，概览也可以随时手动刷新。"
+        PanelKind.REFRESH -> "后台由系统安排；打开应用时会补刷过期数据。"
         PanelKind.PRIVACY -> "管理账户配置与应用偏好。"
         PanelKind.ABOUT -> "v${BuildConfig.VERSION_NAME}"
         else -> null
@@ -164,7 +170,10 @@ private fun MonitorPanelHost(panel: MonitorPanel, state: MonitorState, vm: Monit
         when (panel.kind) {
             PanelKind.PROVIDERS -> ProviderPicker(state, vm)
             PanelKind.DETAIL -> row?.let { AccountDetail(it, state.now) { vm.configure(it.platform, it.account.id) } }
-            PanelKind.REFRESH -> listOf(15L, 30L, 60L).forEach { RadioOption("$it 分钟", state.refreshMinutes == it) { vm.setRefreshMinutes(it) } }
+            PanelKind.REFRESH -> {
+                listOf(15L, 30L, 60L).forEach { RadioOption("约每 $it 分钟", state.refreshMinutes == it) { vm.setRefreshMinutes(it) } }
+                BackgroundRefreshHelp(state)
+            }
             PanelKind.NOTIFICATIONS -> {
                 SettingGroup {
                     SettingRow("开启通知", "在允许的情况下发送用量提醒", AppIcons.Notifications, trailing = {

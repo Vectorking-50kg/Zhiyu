@@ -89,6 +89,14 @@ OpenCode Go 与 Zen 在账户页归入同一个 OpenCode 分组。Go 使用控�
 
 连接成功后可开启后台监控。Devin 或 GitHub 会话失效时，可以在「账户设置」重新连接。已有令牌也可通过「手动输入令牌」添加。额度查询使用平台的内部接口，实际返回受订阅和授权权限影响。
 
+## 后台刷新
+
+刷新间隔可选约 15、30、60 分钟。后台任务由 Android WorkManager 安排，休眠、网络条件和系统电池管理可能推迟执行；它不是精确定时。返回应用或保持应用可见时，知余会检查并补刷过期数据。网络或服务失败仅进行有限次短重试，之后回到所选周期，避免持续指数退避到数小时以后。[Android 周期任务说明](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#schedule_periodic_work)
+
+「设置 → 刷新策略」只保留刷新间隔与系统后台设置入口，不展示任务执行记录。旧的长退避任务会在升级后重建一次，之后启动应用保留周期时钟。
+
+小米／HyperOS 的电池策略可能在锁屏或后台限制联网，即使没有开启系统省电模式。建议在系统应用信息中将知余的电池管理设为「不限制」，并允许「后台自启动」；刷新策略页提供系统设置入口。设备和系统版本的菜单名称可能不同。[小米电池策略说明](https://www.mi.com/global/support/faq/details/KA-538010/) · [小米后台自启动说明](https://www.mi.com/uk/support/faq/details/KA-507608/)
+
 ## 桌面小组件
 
 在「设置 → 桌面小组件」预览并添加，也可以长按桌面空白处，从系统小组件列表选择知余。

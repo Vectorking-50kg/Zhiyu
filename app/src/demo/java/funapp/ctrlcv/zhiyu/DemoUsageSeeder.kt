@@ -15,13 +15,26 @@ import funapp.ctrlcv.zhiyu.core.domain.model.UsageInfo
 import funapp.ctrlcv.zhiyu.core.domain.model.UsageItem
 import funapp.ctrlcv.zhiyu.core.storage.AccountStore
 import funapp.ctrlcv.zhiyu.core.storage.SecureTokenStore
+import funapp.ctrlcv.zhiyu.core.domain.model.SessionEvent
+import funapp.ctrlcv.zhiyu.core.network.interceptor.SessionEventBus
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Populates the isolated demo application with representative production-shaped states.
  * The demo variant has its own application id, so no real account or credential is touched.
  */
 internal object DemoUsageSeeder {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     fun seed(application: Application) {
+        // Bulk encrypted fixture writes must not block the first Activity's main thread.
+        scope.launch { seedFixtures(application) }
+    }
+
+    private fun seedFixtures(application: Application) {
         val dependencies = EntryPointAccessors.fromApplication(
             application,
             DemoUsageSeederDependencies::class.java,
@@ -33,6 +46,7 @@ internal object DemoUsageSeeder {
         val now = System.currentTimeMillis()
         demoUsage(now).forEach { usage -> cache.save(usage.platform, usage) }
         seedSettings(accountStore, tokenStore, notificationPreferences)
+        dependencies.sessionEventBus().emit(SessionEvent.RefreshCompleted(Platform.CHATGPT, true))
     }
 
     private fun seedSettings(
@@ -221,4 +235,5 @@ internal interface DemoUsageSeederDependencies {
     fun accountStore(): AccountStore
     fun secureTokenStore(): SecureTokenStore
     fun notificationPreferences(): NotificationPreferences
+    fun sessionEventBus(): SessionEventBus
 }

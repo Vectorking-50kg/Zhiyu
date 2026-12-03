@@ -1,5 +1,7 @@
 package funapp.ctrlcv.zhiyu.core.data.worker
 
+import androidx.work.ExistingPeriodicWorkPolicy
+
 import funapp.ctrlcv.zhiyu.core.domain.model.Platform
 import funapp.ctrlcv.zhiyu.core.domain.model.UsageFailure
 import funapp.ctrlcv.zhiyu.core.domain.model.UsageFailureKind
@@ -31,5 +33,19 @@ class RefreshWorkerPolicyTest {
     @Test(expected = CancellationException::class)
     fun cancellationIsNeverConvertedToRetry() {
         shouldRetryRefresh(listOf(Result.failure(CancellationException())))
+    }
+
+    @Test fun repeatedNetworkFailuresReturnToTheChosenPeriodicIntervalInsteadOfHoursOfBackoff() {
+        val results = listOf(outcome(UsageFailureKind.NETWORK))
+        assertTrue(shouldRetryRefresh(results, 0))
+        assertTrue(shouldRetryRefresh(results, 1))
+        assertFalse(shouldRetryRefresh(results, 2))
+        assertFalse(shouldRetryRefresh(results, 10))
+    }
+
+    @Test fun oldBackoffIsReplacedOnceAndNormalLaunchesPreserveThePeriodicClock() {
+        assertEquals(ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE, refreshWorkPolicy(0))
+        assertEquals(ExistingPeriodicWorkPolicy.UPDATE, refreshWorkPolicy(1))
+        assertEquals(ExistingPeriodicWorkPolicy.UPDATE, refreshWorkPolicy(2))
     }
 }

@@ -183,31 +183,27 @@ fun QuotaCard(row: MonitoredAccount, now: Long, onDetail: () -> Unit, onConfigur
                 Spacer(Modifier.width(5.dp)); AppIcon(AppIcons.ChevronRight, null, size = 13.dp, tint = c.text)
             }
         }
-        if (usage != null && hasData) {
+        if (hasData || row.attention || row.paused) {
             Spacer(Modifier.height(8.dp))
-            UiText("${if (showingCache) "缓存数据" else "最新数据"} · ${updatedLabel(usage.updatedAt, now)}",
-                10, 17, color = if (showingCache) c.amber else c.muted)
-        }
-        if (row.attention || row.paused || showingCache) {
-            Spacer(Modifier.height(13.dp))
-            Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(c.amberSoft).padding(horizontal = 10.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                AppIcon(AppIcons.Warning, null, size = 14.dp, tint = c.amber)
-                val reason = when {
-                    row.needsLogin -> if (row.platform.requiresApiKey) "密钥需要更新" else "登录已过期"
-                    row.paused -> "监控已暂停"
-                    row.attention -> "暂时无法同步"
-                    else -> "数据尚未更新"
+            Row(Modifier.fillMaxWidth().heightIn(min = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (showingCache) {
+                    AppIcon(AppIcons.Schedule, "数据未更新", size = 12.dp, tint = c.muted,
+                        modifier = Modifier.semantics {
+                            stateDescription = usage?.refreshFailure?.messageFor(row.platform)
+                                ?: if (row.paused) "监控已暂停" else "显示上次同步结果"
+                        })
+                    Spacer(Modifier.width(5.dp))
                 }
-                val text = "$reason，${if (hasData) "正在显示缓存" else "尚无同步数据"}"
-                UiText(text, 10, 17, color = c.amber, modifier = Modifier.weight(1f))
-                if (row.needsLogin) Box(Modifier.height(24.dp).clickable(role = Role.Button, onClick = onConfigure), contentAlignment = Alignment.Center) {
-                    val action = when {
-                        row.platform.requiresApiKey -> "更新密钥"
-                        else -> "重新连接"
-                    }
-                    UiText(action, 10, 17, 500, c.amber)
+                val time = if (hasData && usage != null) updatedLabel(usage.updatedAt, now) else when {
+                    row.needsLogin -> "登录已过期"
+                    row.paused -> "已暂停"
+                    else -> "同步失败"
                 }
+                UiText(time, 10, 17, color = c.muted, modifier = Modifier.weight(1f))
+                if (row.needsLogin) {
+                    val action = if (row.platform.requiresApiKey) "更新密钥" else "重新连接"
+                    TextAction(action, onConfigure, Modifier.height(24.dp), c.muted)
+                } else if (row.paused && hasData) UiText("已暂停", 10, 17, color = c.muted)
             }
         }
     }
@@ -373,6 +369,14 @@ fun AccountDetail(row: MonitoredAccount, now: Long, onConfigure: () -> Unit) {
             UiText(if (row.platform == Platform.CHATGPT) "订阅与重置卡" else "订阅信息", 12, 18, 500)
             Spacer(Modifier.height(13.dp))
             InfoLines(extra + credits.mapIndexed { i, credit -> "重置卡 ${i + 1}" to if (credit.expiresAt <= now) "已到期" else "${ceil((credit.expiresAt - now) / 86400000.0).toInt()} 天后到期" }, gap = 12.dp)
+        }
+    }
+    row.usage?.let { usage ->
+        Spacer(Modifier.height(16.dp))
+        UiText("上次更新：${updatedLabel(usage.updatedAt, now)}", 11, 18, color = c.muted)
+        usage.refreshFailure?.let { failure ->
+            Spacer(Modifier.height(5.dp))
+            UiText(failure.messageFor(row.platform), 12, 20, color = c.muted)
         }
     }
     Spacer(Modifier.height(22.dp)); UiButton("配置这个账户", onConfigure, secondary = true)

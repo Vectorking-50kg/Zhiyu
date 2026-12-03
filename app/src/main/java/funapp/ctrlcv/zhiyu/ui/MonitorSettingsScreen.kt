@@ -31,7 +31,7 @@ fun MonitorSettingsScreen(state: MonitorState, vm: MonitorViewModel, scroll: Scr
             SettingRow("主题与外观", "风格、主题色、底栏与界面缩放", icon = AppIcons.Palette,
                 value = if (LocalAppearanceSettings.current.uiStyle == UiStyle.MIUIX) "Miuix" else "Material", onClick = onAppearance); SettingDivider()
             SettingRow("通知与提醒", first = false, icon = AppIcons.Notifications, value = if (state.notifications) "已开启" else "已关闭", onClick = { vm.showPanel(PanelKind.NOTIFICATIONS) }); SettingDivider()
-            SettingRow("刷新策略", first = false, icon = AppIcons.Schedule, value = "${state.refreshMinutes} 分钟", onClick = { vm.showPanel(PanelKind.REFRESH) })
+            SettingRow("刷新策略", first = false, icon = AppIcons.Schedule, value = "约 ${state.refreshMinutes} 分钟", onClick = { vm.showPanel(PanelKind.REFRESH) })
             SettingDivider()
             SettingRow("桌面小组件", first = false, icon = AppIcons.GridView, value = "4 种布局", onClick = {
                 context.startActivity(Intent(context, WidgetGalleryActivity::class.java))

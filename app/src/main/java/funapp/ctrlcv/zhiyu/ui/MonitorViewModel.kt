@@ -1,6 +1,7 @@
 package funapp.ctrlcv.zhiyu.ui
 
 import android.content.Context
+import android.os.PowerManager
 import androidx.core.app.NotificationManagerCompat
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
@@ -63,6 +64,8 @@ data class MonitorState(
     val notifications: Boolean = true,
     val resetAlerts: Boolean = true, val sessionAlerts: Boolean = true,
     val refreshMinutes: Long = 15, val exportJson: String? = null,
+    val batteryOptimized: Boolean = true,
+    val systemPowerSaveMode: Boolean = false,
 ) {
     override fun toString() = "MonitorState(page=$page, accounts=${accounts.size}, editor=${editor != null})"
 }
@@ -73,6 +76,7 @@ sealed interface MonitorEvent {
 }
 
 @HiltViewModel
+@OptIn(FlowPreview::class)
 class MonitorViewModel @Inject constructor(
     @ApplicationContext private val context: Context,
     private val savedState: SavedStateHandle,
@@ -90,6 +94,7 @@ class MonitorViewModel @Inject constructor(
     private val eventChannel = Channel<MonitorEvent>(Channel.BUFFERED)
     val events = eventChannel.receiveAsFlow()
     private var editorJob: Job? = null
+    private var hasEnteredForeground = false
     private var removed: RemovedAccount? = null
     private data class RemovedAccount(val account: Account, val tokens: TokenSnapshot, val usage: UsageInfo?) {
         override fun toString() = "RemovedAccount([REDACTED])"
@@ -98,10 +103,9 @@ class MonitorViewModel @Inject constructor(
     init {
         reload()
         viewModelScope.launch {
-            sessionEvents.events.filterIsInstance<SessionEvent.RefreshCompleted>().collect { reload() }
+            sessionEvents.events.filterIsInstance<SessionEvent.RefreshCompleted>().debounce(200).collect { reload() }
         }
         viewModelScope.launch { homePreferences.visiblePlatforms.collect { reload() } }
-        viewModelScope.launch { while (isActive) { delay(30_000); reload() } }
         refresh()
     }
 
@@ -110,6 +114,7 @@ class MonitorViewModel @Inject constructor(
         val cached = repository.getCachedUsage().associateBy { it.platform to it.accountId }
         val visible = homePreferences.visiblePlatforms.value
         val pinned = notifications.pinnedPlatforms()
+        val power = context.getSystemService(PowerManager::class.java)
         val rows = accountStore.getAllAccounts().map { account ->
             MonitoredAccount(account, cached[account.platform to account.id]?.atTime(now),
                 account.showOnOverview ?: (account.platform in visible), account.pinned ?: (account.platform in pinned))
@@ -117,7 +122,25 @@ class MonitorViewModel @Inject constructor(
         _state.update { it.copy(accounts = rows, now = now,
             lastUpdated = rows.mapNotNull { row -> row.usage?.takeIf { data -> data.items.isNotEmpty() }?.updatedAt }.maxOrNull() ?: 0,
             notifications = notifications.notificationsEnabled, resetAlerts = notifications.resetReminderEnabled,
-            sessionAlerts = notifications.sessionExpiredAlertEnabled, refreshMinutes = refreshPreferences.intervalMinutes) }
+            sessionAlerts = notifications.sessionExpiredAlertEnabled, refreshMinutes = refreshPreferences.intervalMinutes,
+            batteryOptimized = power?.isIgnoringBatteryOptimizations(context.packageName) != true,
+            systemPowerSaveMode = power?.isPowerSaveMode == true) }
+    }
+
+    /** A warm Activity may have outlived its last successful request while the OS deferred jobs. */
+    fun onAppResumed() {
+        val allowTransientRetry = hasEnteredForeground
+        hasEnteredForeground = true
+        refreshVisibleData(allowTransientRetry)
+    }
+
+    fun onForegroundTick() = refreshVisibleData(allowTransientRetry = false)
+
+    private fun refreshVisibleData(allowTransientRetry: Boolean) {
+        reload()
+        val current = _state.value
+        if (!current.refreshing && shouldRefreshUsage(current.accounts.map { it.account },
+                current.accounts.mapNotNull { it.usage }, current.now, current.refreshMinutes, allowTransientRetry)) refresh()
     }
 
     fun selectPage(page: MonitorPage) {

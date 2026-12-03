@@ -88,6 +88,14 @@ Paid accounts display explicit five-hour/weekly buckets for the Gemini and "Clau
 
 Once connected, you can enable background monitoring. Reconnect from Account Settings if the session expires. The manual token option remains available. Quota queries use internal endpoints whose responses depend on the subscription and its permissions.
 
+## Background Refresh
+
+Choose an approximate 15-, 30-, or 60-minute interval. Android WorkManager schedules background work, so sleep, network conditions, and battery management can delay execution. Returning to the app or keeping it visible catches up overdue data. Transient failures get a limited number of short retries, then return to the chosen interval instead of backing off for hours. [Android periodic work](https://developer.android.com/develop/background-work/background-tasks/persistent/getting-started/define-work#schedule_periodic_work)
+
+**Settings → Refresh Strategy** contains the interval and a shortcut to system background settings, without execution logs. An old long-backoff task is replaced once after this update; normal launches preserve the periodic clock.
+
+Xiaomi/HyperOS battery policies can restrict background networking even when system Battery Saver is off. Set Zhiyu's app battery management to **No restrictions** and allow **Background autostart** in system settings; menu names vary by device. The refresh settings provide an app-info shortcut. [Xiaomi battery guidance](https://www.mi.com/global/support/faq/details/KA-538010/) · [Background autostart](https://www.mi.com/uk/support/faq/details/KA-507608/)
+
 ## Home Screen Widgets
 
 Preview and add widgets from **设置 → 桌面小组件** (Settings → Home screen widgets), or use your launcher's widget picker.

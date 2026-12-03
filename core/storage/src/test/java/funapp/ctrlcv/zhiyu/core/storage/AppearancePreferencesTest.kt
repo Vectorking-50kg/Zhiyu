@@ -131,7 +131,7 @@ class AppearancePreferencesTest {
     }
 }
 
-private class MemoryPreferences(initial: Map<String, Any> = emptyMap()) : SharedPreferences {
+internal class MemoryPreferences(initial: Map<String, Any> = emptyMap()) : SharedPreferences {
     private val values = initial.toMutableMap()
     private val listeners = mutableSetOf<SharedPreferences.OnSharedPreferenceChangeListener>()
     val listenerCount: Int get() = listeners.size
