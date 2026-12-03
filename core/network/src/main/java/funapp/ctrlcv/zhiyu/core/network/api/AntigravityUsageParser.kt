@@ -6,7 +6,7 @@ import funapp.ctrlcv.zhiyu.core.domain.model.Platform
 import funapp.ctrlcv.zhiyu.core.domain.model.UsageInfo
 import funapp.ctrlcv.zhiyu.core.domain.model.atTime
 
-/** Cloud Code response shapes verified against TokenTracker's MIT implementation. */
+/** Cloud Code shapes from TokenTracker; summary selection adapted from QuotaBar (MIT). */
 internal object AntigravityUsageParser {
     private val windows = listOf(
         Triple("gemini-5h", "Gemini · 5 小时", 18_000L),
@@ -23,8 +23,11 @@ internal object AntigravityUsageParser {
             group.takeIf { it.isJsonObject }?.asJsonObject?.getAsJsonArrayOrNull("buckets")?.toList().orEmpty()
         }.mapNotNull { it.takeIf { node -> node.isJsonObject }?.asJsonObject }
         val items = windows.mapNotNull { (key, label, seconds) ->
-            val bucket = buckets.firstOrNull { it.stringOrNull("bucketId") == key } ?: return@mapNotNull null
-            val remaining = bucket.fraction() ?: return@mapNotNull null
+            val measured = buckets.asSequence().filter {
+                it.stringOrNull("bucketId") == key && it.booleanOrNull("disabled") != true
+            }.mapNotNull { bucket -> bucket.fraction()?.let { bucket to it } }.minByOrNull { it.second }
+                ?: return@mapNotNull null
+            val (bucket, remaining) = measured
             usageWindow("antigravity.$key", label, (1 - remaining) * 100,
                 bucket.get("resetTime").instantMillisOrNull(), seconds, now).atTime(now)
         }
@@ -50,8 +53,9 @@ internal object AntigravityUsageParser {
 
     fun plan(body: String): String? {
         val root = parseUsageObject(body, Platform.ANTIGRAVITY)
+        val data = root.objectOrNull("response") ?: root
         return listOf("paidTier", "currentTier").firstNotNullOfOrNull { key ->
-            root.objectOrNull(key)?.let { it.stringOrNull("name") ?: it.stringOrNull("id") }
+            data.objectOrNull(key)?.let { it.stringOrNull("name") ?: it.stringOrNull("id") }
         }
     }
 

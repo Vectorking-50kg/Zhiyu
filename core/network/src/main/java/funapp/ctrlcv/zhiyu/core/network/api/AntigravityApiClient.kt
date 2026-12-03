@@ -34,13 +34,22 @@ class AntigravityApiClient internal constructor(
 
     suspend fun getUsage(accessToken: String): UsageInfo {
         // daily-cloudcode is authoritative: the unprefixed host can return placeholder 100%.
-        val usage = try {
+        val summary = try {
             AntigravityUsageParser.summary(post(endpoints.summary, accessToken), now())
         } catch (e: ModelQuotaFallback) {
-            fetchModels(accessToken)
+            null
         } catch (e: ApiStructureChangedException) {
-            fetchModels(accessToken)
+            null
         }
+        // A 200 with just 3p buckets is the known client-version regression, not
+        // evidence that Gemini has no shared windows. Keep the last cached reading.
+        val usage = if (summary != null) {
+            if (!listOf("antigravity.gemini-5h", "antigravity.gemini-weekly")
+                    .all { id -> summary.items.any { it.windowId == id } }) {
+                throw ApiStructureChangedException(Platform.ANTIGRAVITY, "Missing Gemini quota windows")
+            }
+            summary
+        } else fetchModels(accessToken)
         val plan = try {
             AntigravityUsageParser.plan(post(endpoints.plan, accessToken, """{"metadata":{"ideType":"ANTIGRAVITY"}}"""))
         } catch (e: CancellationException) { throw e }
@@ -54,7 +63,7 @@ class AntigravityApiClient internal constructor(
     private suspend fun post(url: String, token: String, body: String = "{}"): String {
         val request = Request.Builder().url(url)
             .header("Authorization", "Bearer $token").header("Accept", "application/json")
-            .header("User-Agent", "antigravity/2.9.1")
+            .header("User-Agent", if (url == endpoints.summary) SUMMARY_USER_AGENT else "antigravity/hub/2.9.1 android/arm64")
             .post(body.toRequestBody("application/json".toMediaType())).build()
         return suspendCancellableCoroutine { continuation ->
             val call = client.newCall(request)
@@ -89,6 +98,12 @@ class AntigravityApiClient internal constructor(
     }.getOrDefault(false)
 
     private class ModelQuotaFallback : Exception()
+
+    private companion object {
+        // Adapted from QuotaBar's MIT Antigravity CLI plugin: the versioned
+        // summary client identity restores Gemini's explicit 5h/weekly buckets.
+        const val SUMMARY_USER_AGENT = "antigravity/cli/1.5.22"
+    }
 }
 
 internal data class AntigravityEndpoints(

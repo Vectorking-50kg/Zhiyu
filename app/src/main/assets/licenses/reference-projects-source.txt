@@ -40,3 +40,17 @@ License: MIT
 Copyright (c) 2026 KyoMio
 License source: https://github.com/KyoMio/CodexMeter/blob/e0c42ff651b7f50813109c4be6b9708cd18c395c/LICENSE
 The full text is reproduced without modification in codexmeter.txt.
+
+QuotaBar
+Repository: https://github.com/tverma101/QuotaBar
+Reference: Antigravity versioned CLI quota-summary request identity and stable
+explicit bucket selection, adapted to Kotlin in AntigravityApiClient.kt and
+AntigravityUsageParser.kt. The upstream standard-host fallback is not imported:
+Zhiyu retains daily-cloudcode to avoid placeholder quota from the other host.
+Reference commit: c54b4d8d59cf3d126913af97d955a56338051394
+Source: https://github.com/tverma101/QuotaBar/blob/c54b4d8d59cf3d126913af97d955a56338051394/windows/plugins/antigravity-cli/plugin.js
+Verification record: https://github.com/tverma101/QuotaBar/blob/c54b4d8d59cf3d126913af97d955a56338051394/windows/docs/DECISIONS.md
+License: MIT
+Copyright (c) 2026 Robin Ebers
+License source: https://github.com/tverma101/QuotaBar/blob/c54b4d8d59cf3d126913af97d955a56338051394/LICENSE
+The full text is reproduced without modification in quotabar.txt.

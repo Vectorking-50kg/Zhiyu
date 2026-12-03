@@ -33,6 +33,21 @@ class AntigravityUsageParserTest {
         assertNotNull(usage.items.single().resetAt)
     }
 
+    @Test fun `summary uses the tightest valid duplicate bucket without mixing reset times`() {
+        val usage = AntigravityUsageParser.summary("""{"groups":[{"buckets":[
+            {"bucketId":"gemini-weekly","remainingFraction":0.9,"resetTime":"2026-12-05T00:00:00Z"},
+            {"bucketId":"gemini-weekly","remainingFraction":0.4,"resetTime":"2026-12-06T00:00:00Z"},
+            {"bucketId":"gemini-weekly","remainingFraction":0,"disabled":true},
+            {"bucketId":"gemini-weekly","remainingFraction":-1},
+            {"bucketId":"gemini-5h","remainingFraction":0},
+            {"bucketId":"3p-weekly","remainingFraction":1}
+        ]}]}""", now)
+        assertEquals(listOf(100f, 60f, 0f), usage.items.map { it.percent })
+        val weekly = usage.items.single { it.windowId == "antigravity.gemini-weekly" }
+        assertEquals(Instant.parse("2026-12-06T00:00:00Z").toEpochMilli(), weekly.resetAt)
+        assertEquals(604_800L, weekly.windowDurationSeconds)
+    }
+
     @Test fun `unknown or invalid buckets are never presented as zero usage`() {
         for (buckets in listOf(
             """{"bucketId":"renamed","remainingFraction":1}""",

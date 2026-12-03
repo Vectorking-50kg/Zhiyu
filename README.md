@@ -80,7 +80,7 @@ OpenCode Go 与 Zen 在账户页归入同一个 OpenCode 分组。Go 使用控�
 
 选择 Antigravity 后，在知余的内置网页中登录用于 Antigravity 的 Google 账号并授权。知余会自动截获授权回调，验证账号和额度后加密保存，无需切换到外部浏览器再返回。若 Google 阻止内嵌登录，可手动选择「改用浏览器」；备用流程在同一部手机完成，回调 5 分钟内有效。连接后可自动续期和后台刷新，无需从电脑复制令牌。
 
-付费订阅优先显示接口明确提供的 Gemini、Claude and GPT 两组的 5 小时与周额度；免费账户或不支持汇总接口的账户显示各模型额度，不推测窗口时长。订阅名称按 Google 实际返回的名称显示。这些是 Antigravity 的额度，不代表 Gemini App、AI Studio 或 Google One 的全部权益。接口参考 [TokenTracker](https://github.com/xiufengsun/TokenTracker/blob/a3f10f2289c24f6612f26b8becbba4ff797c7754/src/lib/usage-limits.js)，实现细节与验证范围见 [Antigravity 接入说明](ANTIGRAVITY.md)。
+付费订阅优先显示接口明确提供的 Gemini、Claude and GPT 两组的 5 小时与周额度。Gemini 缺失问题采用 [QuotaBar 的版本化汇总请求修复](https://github.com/tverma101/QuotaBar/blob/c54b4d8d59cf3d126913af97d955a56338051394/windows/docs/DECISIONS.md)，直接读取四个共享窗口，无需电脑 CLI；缺少 Gemini 窗口的部分响应不会被逐模型数据冒充为完整额度。免费账户或不支持汇总接口的账户仍可显示各模型额度，不推测窗口时长。订阅名称按 Google 实际返回的名称显示。这些是 Antigravity 的额度，不代表 Gemini App、AI Studio 或 Google One 的全部权益。实现细节与验证范围见 [Antigravity 接入说明](ANTIGRAVITY.md)和[源码调研](ANTIGRAVITY_RESEARCH.md)。
 
 ### 连接 Devin 与 GitHub Copilot
 
